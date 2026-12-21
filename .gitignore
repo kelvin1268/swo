@@ -1,0 +1,9 @@
+# This public repository contains only the Pages launcher and ciphertext.
+# Never add local credentials, unencrypted reports or working data.
+*
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/CNAME
+!/index.html
+!/vault.dat
