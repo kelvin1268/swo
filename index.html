@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5f7fb">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TTn/tlRMhI8K3wCslWoPwh/TLEGJD3sI6xp1PZjuaH0=' blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; connect-src 'self' data: blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SWO · Private dashboard</title>
+<link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='11' fill='%23275ff2'/%3E%3Cpath d='M13 10v22m0-7 15-15M21 25l7 7' fill='none' stroke='white' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style id="cover-style">
+*{box-sizing:border-box}
+body{margin:0;color:#122541;background:#f5f7fb;font:1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#cover{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 18px}
+.panel{width:min(100%,448px);background:white;border:1px solid #dfe5ef;border-radius:22px;box-shadow:0 12px 40px #1334660a,0 2px 6px #13346606;overflow:hidden}
+.banner{position:relative;display:flex;align-items:center;gap:12px;padding:31px 36px 0}
+.logo{width:42px;height:42px;flex-shrink:0}
+.brand{font-size:1.28rem;font-weight:730;letter-spacing:-.03em}
+.circuit{position:absolute;right:0;top:14px;width:43%;pointer-events:none}
+.content{padding:27px 36px 32px}
+h1{font-size:1.7rem;line-height:1.24;letter-spacing:-.04em;margin:0 0 10px}
+p{margin:0;color:#495c75;line-height:1.56}
+strong{font-weight:620;color:#203856}
+input{accent-color:#245bea}
+label{display:flex;gap:10px;align-items:center;margin:22px 0 16px;font-size:.91rem;color:#374d69;cursor:pointer}
+input[type=checkbox]{flex-shrink:0;width:17px;height:17px;margin:0}
+button{background:#245bea;border:0;color:#fff;cursor:pointer;border-radius:10px;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-weight:600;transition:background .15s}
+button:hover{background:#174bcc} button:disabled{cursor:progress;opacity:.72}
+:focus-visible{outline:3px solid #91adfa;outline-offset:3px}
+#notice:not(:empty){font-size:.92rem;margin:14px 0 0;color:#2750a4}
+#notice[data-error=true]{color:#a62339}
+.privacy{display:flex;align-items:center;gap:10px;padding:18px 36px;border-top:1px solid #e6ecf5;background:#f9fbfe;color:#50637e;font-size:.9rem}
+.privacy svg{flex-shrink:0}
+.drag .panel{outline:3px solid #7295ff;outline-offset:4px}
+@media (max-width:480px){.banner{padding:26px 24px 0}.content{padding:24px}.privacy{padding:17px 24px}h1{font-size:1.51rem}}
+</style>
+</head>
+<body>
+<main id="cover">
+<section class="panel" aria-labelledby="heading">
+<div class="banner">
+<svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#275ff2"/><path d="M13 10v22m0-7 15-15M21 25l7 7" fill="none" stroke="#fff" stroke-width="3.7" stroke-linecap="round"/></svg>
+<span class="brand">SWO</span>
+<svg class="circuit" aria-hidden="true" viewBox="0 0 200 75" fill="none" stroke-width="2.5"><path d="M40 53h38c23 0 28-32 58-32h65M78 53h123" stroke="#d7e3fd"/><path d="M131 21h70" stroke="#82a8ff"/><circle cx="40" cy="53" r="5" fill="#fff" stroke="#b8cdfb"/><circle cx="131" cy="21" r="5" fill="#fff" stroke="#6392fe"/><circle cx="167" cy="53" r="5" fill="#fff" stroke="#b8cdfb"/></svg>
+</div>
+<div class="content">
+<h1 id="heading">Unlock your dashboard</h1>
+<p>Choose <strong>SWO-Access.key</strong> or drop it here to open your private workspace.</p>
+<label><input id="remember" type="checkbox">Remember this browser for 7 days</label>
+<input id="access" type="file" accept=".key,application/octet-stream" hidden>
+<button id="choose" type="button" disabled><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9M17 6l3 3m-6 0 2 2"/></svg><span>Choose key file</span></button>
+<p id="notice" role="status" aria-live="polite"></p>
+<noscript>Enable JavaScript to open this encrypted workspace.</noscript>
+</div>
+<div class="privacy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z"/><path d="m8 12 3 3 5-6"/></svg>Your key stays in this browser.</div>
+</section>
+</main>
+<script>(async function(){
+'use strict';
+const byId=id=>document.getElementById(id);
+const choose=byId('choose'),access=byId('access'),remember=byId('remember'),notice=byId('notice');
+const say=(s,bad=false)=>{notice.textContent=s;notice.dataset.error=String(bad)};
+if(!isSecureContext||!crypto.subtle||typeof DecompressionStream==='undefined'){
+ say('Open this site over HTTPS in a current version of Edge, Chrome, Firefox or Safari.',true);
+ return;
+}
+if(location.hostname!=='swo.kelvinw.app'){
+ say('Open https://swo.kelvinw.app to use your key file.',true);
+ return;
+}
+const utf8=new TextEncoder(),readText=new TextDecoder();
+const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const toURL=(code,type='text/javascript')=>URL.createObjectURL(new Blob([code],{type}));
+const LOCK='swo|access|v1';
+const keyTag=utf8.encode('SWOKEY1\n');
+const maxAge=7*24*60*60*1000;
+let cache,channel,busy=false;
+function openDB(){
+ return new Promise((ok,no)=>{
+  const req=indexedDB.open('swo-unlock-v1',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('access');
+  req.onsuccess=()=>ok(req.result);
+  req.onerror=req.onblocked=()=>no(Error('Storage blocked'));
+ });
+}
+function store(method,value){
+ return new Promise((ok,no)=>{
+  const tx=cache.transaction('access',method==='get'?'readonly':'readwrite');
+  const obj=tx.objectStore('access');
+  const result=method==='put'?obj.put(value,LOCK):obj[method](LOCK);
+  tx.oncomplete=()=>ok(result.result);
+  tx.onabort=tx.onerror=()=>no(Error('Storage unavailable'));
+ });
+}
+async function readKey(file){
+ if(!file||file.size!==keyTag.length+32)throw Error('key');
+ const buf=new Uint8Array(await file.arrayBuffer());
+ if(!keyTag.every((b,i)=>b===buf[i]))throw Error('key');
+ try{return await crypto.subtle.importKey('raw',buf.subarray(keyTag.length),'AES-GCM',false,['decrypt'])}
+ finally{buf.fill(0)}
+}
+async function openPackage(key){
+ const paths=["vault.dat"];
+ let text='';
+ for(const part of paths){
+  const res=await fetch(part,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if(!res.ok)throw Error('network');
+  text+=await res.text();
+ }
+ const encrypted=bytes(text.replace(/\s/g,''));
+ if(encrypted.length!==5594591)throw Error('network');
+ const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:encrypted.subarray(0,12),additionalData:utf8.encode('swo.kelvinw.app/v1'),tagLength:128},key,encrypted.subarray(12));
+ try{return await new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}
+ finally{new Uint8Array(clear).fill(0)}
+}
+async function forget(){
+ if(cache)await store('delete').catch(()=>{});
+}
+async function lock(){
+ document.body.replaceChildren();
+ channel?.postMessage('lock');
+ await forget();
+ location.replace(location.pathname);
+}
+function launch(pkg,saveFailed){
+ const workerURL=toURL(pkg.worker),slidesURL=toURL(pkg.slides);
+ const icon='data:image/svg+xml;base64,'+pkg.mark;
+ const app=pkg.app.replace('__SWO_IMPORT__',workerURL).replace('__SWO_PPT__',slidesURL).replace('__SWO_LOGO__',icon);
+ const style=document.createElement('style');style.textContent=pkg.style;document.head.append(style);
+ byId('cover-style').remove();byId('favicon').href=icon;
+ document.body.innerHTML=pkg.body;
+ Object.defineProperty(window,'swoDataset',{value:(id)=>{
+  if(!Object.hasOwn(pkg.data,id))throw Error('No matching dataset');
+  return new Response(bytes(pkg.data[id]),{headers:{'Content-Type':'application/octet-stream'}});
+ },writable:false,enumerable:false});
+ document.addEventListener('click',e=>{if(e.target.closest?.('[data-swo-lock]')){e.preventDefault();e.stopPropagation();lock()}},true);
+ if(channel)channel.onmessage=e=>{if(e.data==='lock'){document.body.replaceChildren();forget().finally(()=>location.replace(location.pathname))}};
+ const script=document.createElement('script');script.src=toURL(app);
+ script.onerror=()=>{document.body.textContent='The dashboard could not open. Reload the page and select your key again.'};
+ script.onload=()=>{if(saveFailed){const warn=byId('toast');if(warn){warn.textContent='Browser storage is disabled. Choose your key again on your next visit.';warn.hidden=false;setTimeout(()=>warn.hidden=true,6500)}}};
+ document.head.append(script);
+}
+async function unlock(file,previous){
+ if(busy)return;
+ busy=true;choose.disabled=true;remember.disabled=true;
+ say('Opening the encrypted dashboard…');
+ try{
+  const key=previous||await readKey(file);
+  const pkg=await openPackage(key);
+  let saveFailed=false;
+  if(!previous&&remember.checked){
+   try{await store('put',{key,expires:Date.now()+maxAge})}catch{saveFailed=true}
+  }
+  launch(pkg,saveFailed);
+ }catch(e){
+  if(previous)await forget();
+  say(e.message==='key'||e.name==='OperationError'?'This key could not unlock the dashboard. Choose the original SWO-Access.key file.':'The encrypted dashboard could not load. Check your connection and try again.',true);
+  busy=false;choose.disabled=false;remember.disabled=!cache;
+ }finally{access.value=''}
+}
+choose.onclick=()=>access.click();
+access.onchange=()=>{if(access.files.length)unlock(access.files[0])};
+const panel=byId('cover');
+panel.ondragover=e=>{e.preventDefault();panel.classList.add('drag')};
+panel.ondragleave=()=>panel.classList.remove('drag');
+panel.ondrop=e=>{e.preventDefault();panel.classList.remove('drag');if(e.dataTransfer.files.length)unlock(e.dataTransfer.files[0])};
+try{channel=new BroadcastChannel('swo-v1')}catch{}
+let previous;
+try{
+ cache=await openDB();const rec=await store('get');
+ if(rec?.expires>Date.now()&&rec.key?.type==='secret'&&!rec.key.extractable)previous=rec.key;
+ else if(rec)await forget();
+}catch{remember.disabled=true}
+if(previous)await unlock(null,previous);
+else choose.disabled=false;
+})();
+</script>
+</body>
+</html>
